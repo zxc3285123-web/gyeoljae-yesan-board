@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>결재·예산 보드</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--blue:#3182f6;--blue-dark:#1b64da;--ink:#191f28;--gray:#6b7684;--line:#e5e8eb;--bg:#f2f4f6;--card:#fff;--red:#f04452;--green:#03c75a}
+body.dark{--ink:#f2f4f6;--gray:#9aa4b2;--line:#2c3542;--bg:#10151d;--card:#1a212d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1280px;margin:0 auto;padding:14px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+header h1{font-size:24px;margin:0;font-weight:800}
+header .sp{flex:1}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}
+.grid{display:grid;grid-template-columns:300px 1fr 380px;gap:12px;align-items:start}
+@media(max-width:1000px){.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--gray);font-weight:700}
+.clock{font-size:56px;font-weight:800;letter-spacing:-2px;line-height:1}
+.date{color:var(--gray);font-weight:600;margin-top:4px}
+.todo-row{display:flex;gap:8px}
+.todo-row input{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-width:0}
+.btn{border:0;background:var(--blue);color:#fff;border-radius:12px;padding:10px 16px;font-weight:700}
+.btn:active{background:var(--blue-dark)}
+ul.todos{list-style:none;margin:10px 0 0;padding:0}
+ul.todos li{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid var(--line);font-weight:600}
+ul.todos li.done span{text-decoration:line-through;color:var(--gray)}
+ul.todos .del{margin-left:auto;border:0;background:none;color:var(--gray);font-size:16px}
+.timer-big{font-size:44px;font-weight:800;text-align:center;letter-spacing:-1px}
+.timer-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.timer-btns button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 0;font-weight:700}
+.rate{font-size:64px;font-weight:800;color:var(--blue);letter-spacing:-2px;line-height:1}
+.rate small{font-size:24px}
+.summary{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 4px}
+.summary div b{display:block;font-size:20px}
+.summary div span{color:var(--gray);font-size:13px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{color:var(--gray);text-align:right;padding:8px 4px;border-bottom:1px solid var(--line);font-size:12px}
+th:first-child{text-align:left}
+td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+td:first-child{text-align:left;font-weight:700}
+.bar{height:6px;background:var(--bg);border-radius:99px;margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
+.empty{color:var(--gray);font-weight:600;padding:14px 0;text-align:center}
+.file-btn{display:inline-block;background:var(--blue);color:#fff;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer}
+.note{color:var(--gray);font-size:13px;margin-top:8px;line-height:1.5}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{border:1px solid var(--line);background:var(--bg);border-radius:16px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:700;font-size:13px;padding:4px;text-align:center}
+.tile .ic{font-size:22px;line-height:1;height:24px;display:flex;align-items:center}
+.tile:active{transform:scale(.96);border-color:var(--blue)}
+.tile.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.group-label{font-size:13px;font-weight:700;color:var(--gray);margin:12px 0 6px}
+.group-label:first-of-type{margin-top:0}
+.code-box{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.code{font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:17px;background:var(--bg);border:1px dashed var(--blue);border-radius:12px;padding:9px 12px;letter-spacing:1px}
+.status{font-weight:700;font-size:14px;margin-top:8px;min-height:20px}
+.status.ok{color:var(--green)} .status.wait{color:var(--gray)} .status.err{color:var(--red)}
+.appr li{display:flex;gap:8px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);font-weight:600;list-style:none}
+ul.appr{margin:8px 0 0;padding:0}
+.tag{font-size:12px;font-weight:800;border-radius:99px;padding:3px 9px;background:var(--bg);color:var(--gray);border:0}
+.tag.s1{color:var(--blue)} .tag.s2{color:var(--green)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>결재·예산 보드</h1>
+  <div class="sp"></div>
+  <button class="pill" id="darkBtn">🌙 다크모드</button>
+</header>
+<div class="grid">
+  <div>
+    <section class="card">
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="date"></div>
+    </section>
+    <section class="card">
+      <h2>오늘 일정·할 일</h2>
+      <div class="todo-row"><input id="todoInput" placeholder="할 일 입력"><button class="btn" id="todoAdd">추가</button></div>
+      <ul class="todos" id="todoList"></ul>
+    </section>
+    <section class="card">
+      <h2>수업 타이머</h2>
+      <div class="timer-big" id="timer">00:00</div>
+      <div class="timer-btns">
+        <button data-min="5">5분</button><button data-min="10">10분</button><button data-min="40">40분</button><button id="timerStop">정지</button>
+      </div>
+    </section>
+  </div>
+  <div>
+    <section class="card">
+      <h2>예산 집행률</h2>
+      <div class="rate"><span id="rateNum">-</span><small>%</small></div>
+      <div class="summary">
+        <div><span>예산액</span><b id="sumBudget">-</b></div>
+        <div><span>집행액</span><b id="sumSpent">-</b></div>
+        <div><span>잔액</span><b id="sumLeft">-</b></div>
+      </div>
+      <div id="budgetTable"></div>
+      <div style="margin-top:12px">
+        <label class="file-btn">에듀파인 엑셀 올리기<input type="file" id="xlsx" accept=".xlsx" hidden></label>
+        <div class="note">에듀파인 현액일괄조회 엑셀(.xlsx)을 올리면 세부사업별로 반영됩니다. 숫자는 이 기기에만 저장돼요.</div>
+        <div class="status" id="xlsxStatus"></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>결재 문서</h2>
+      <div class="todo-row"><input id="apprInput" placeholder="문서 제목"><button class="btn" id="apprAdd">추가</button></div>
+      <ul class="appr" id="apprList"></ul>
+      <div class="note">상태를 누르면 결재 대기 → 결제 중 → 완료로 바뀝니다.</div>
+    </section>
+  </div>
+  <div>
+    <section class="card">
+      <h2>노트북 리모컨</h2>
+      <div class="group-label">음악</div>
+      <div class="tiles">
+        <button class="tile primary" data-cmd="ytmusic"><span class="ic">♪</span>유튜브 뮤직</button>
+        <button class="tile" data-cmd="prev"><span class="ic">⏮</span>이전 곡</button>
+        <button class="tile" data-cmd="playpause"><span class="ic">⏯</span>재생/일시정지</button>
+        <button class="tile" data-cmd="next"><span class="ic">⏭</span>다음 곡</button>
+        <button class="tile" data-cmd="voldown"><span class="ic">−</span>음량 내리기</button>
+        <button class="tile" data-cmd="volup"><span class="ic">+</span>음량 올리기</button>
+        <button class="tile" data-cmd="mute"><span class="ic">🔇</span>음소거</button>
+        <button class="tile" data-cmd="folder" id="folderBtn"><span class="ic">📁</span>폴더 열기</button>
+      </div>
+      <div class="group-label">프로그램</div>
+      <div class="tiles">
+        <button class="tile" data-cmd="neis"><span class="ic">나</span>나이스</button>
+        <button class="tile" data-cmd="edufine"><span class="ic">에</span>에듀파인</button>
+        <button class="tile" data-cmd="hwp"><span class="ic">한</span>한글</button>
+        <button class="tile" data-cmd="chrome"><span class="ic">크</span>크롬</button>
+      </div>
+      <div class="group-label">화면</div>
+      <div class="tiles">
+        <button class="tile" data-cmd="monitoroff"><span class="ic">🖥</span>모니터 끄기</button>
+        <button class="tile" data-cmd="lock"><span class="ic">🔒</span>화면 잠그기</button>
+      </div>
+      <div class="status wait" id="cmdStatus">노트북 도우미 연결을 기다리고 있어요.</div>
+    </section>
+    <section class="card">
+      <h2>노트북 연결 코드</h2>
+      <div class="code-box"><span class="code" id="code"></span><button class="pill" id="codeCopy">복사</button><button class="pill" id="codeNew">새 코드</button></div>
+      <div class="note">학교 노트북에서 도우미 파일(board-helper.ps1)을 실행하고 이 코드를 입력하세요. 이 코드를 아는 사람은 노트북을 조작할 수 있으니 다른 사람에게 알려주지 마세요.</div>
+    </section>
+  </div>
+</div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
+/* 다크모드 */
+if(store.get('dark',false))document.body.classList.add('dark');
+$('#darkBtn').onclick=()=>{document.body.classList.toggle('dark');store.set('dark',document.body.classList.contains('dark'))};
+/* 시계 */
+function tick(){const d=new Date();$('#clock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+$('#date').textContent=d.toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'})}
+tick();setInterval(tick,1000);
+/* 할 일 */
+let todos=store.get('todos',[]);
+function renderTodos(){$('#todoList').innerHTML=todos.map((t,i)=>`<li class="${t.done?'done':''}"><input type="checkbox" data-i="${i}" ${t.done?'checked':''}><span>${t.text.replace(/</g,'&lt;')}</span><button class="del" data-del="${i}">✕</button></li>`).join('')||'<li class="empty">할 일이 없어요</li>';
+document.querySelectorAll('#todoList input').forEach(c=>c.onchange=()=>{todos[c.dataset.i].done=c.checked;store.set('todos',todos);renderTodos()});
+document.querySelectorAll('#todoList .del').forEach(b=>b.onclick=()=>{todos.splice(b.dataset.del,1);store.set('todos',todos);renderTodos()})}
+$('#todoAdd').onclick=()=>{const v=$('#todoInput').value.trim();if(!v)return;todos.push({text:v,done:false});$('#todoInput').value='';store.set('todos',todos);renderTodos()};
+$('#todoInput').onkeydown=e=>{if(e.key==='Enter')$('#todoAdd').click()};
+renderTodos();
+/* 타이머 */
+let timerEnd=0,timerInt=null;
+function showTimer(){const s=Math.max(0,Math.round((timerEnd-Date.now())/1000));$('#timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+if(s<=0&&timerInt){clearInterval(timerInt);timerInt=null;try{new AudioContext().createOscillator().connect(new AudioContext().destination)}catch(e){}
+if(navigator.vibrate)navigator.vibrate([200,100,200]);alert('타이머가 끝났어요!')}}
+document.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{timerEnd=Date.now()+b.dataset.min*60000;clearInterval(timerInt);timerInt=setInterval(showTimer,250);showTimer()});
+$('#timerStop').onclick=()=>{clearInterval(timerInt);timerInt=null;$('#timer').textContent='00:00'};
+/* 결재 */
+let apprs=store.get('apprs',[]);const stages=['결재 대기','결제 중','완료'];
+function renderApprs(){$('#apprList').innerHTML=apprs.map((a,i)=>`<li><span>${a.title.replace(/</g,'&lt;')}</span><button class="tag s${a.stage}" data-i="${i}" style="margin-left:auto">${stages[a.stage]}</button></li>`).join('')||'<li class="empty">결재 문서가 없어요</li>';
+document.querySelectorAll('#apprList .tag').forEach(b=>b.onclick=()=>{const a=apprs[b.dataset.i];a.stage=(a.stage+1)%3;store.set('apprs',apprs);renderApprs()})}
+$('#apprAdd').onclick=()=>{const v=$('#apprInput').value.trim();if(!v)return;apprs.push({title:v,stage:0});$('#apprInput').value='';store.set('apprs',apprs);renderApprs()};
+renderApprs();
+/* 예산 */
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+function renderBudgets(rows){
+  if(!rows||!rows.length){$('#budgetTable').innerHTML='<div class="empty">아직 예산이 없어요. 에듀파인 엑셀을 올려주세요.</div>';return}
+  const B=rows.reduce((s,r)=>s+r.budget,0),S=rows.reduce((s,r)=>s+r.spent,0);
+  $('#rateNum').textContent=B?(S/B*100).toFixed(1):'-';
+  $('#sumBudget').textContent=won(B);$('#sumSpent').textContent=won(S);$('#sumLeft').textContent=won(B-S);
+  $('#budgetTable').innerHTML='<table><tr><th>세부사업</th><th>예산액</th><th>집행액</th><th>잔액</th><th>집행률</th></tr>'+
+   rows.map(r=>{const p=r.budget?r.spent/r.budget*100:0;return `<tr><td>${r.name.replace(/</g,'&lt;')}<div class="bar"><i style="width:${Math.min(100,p)}%"></i></div></td><td>${won(r.budget)}</td><td>${won(r.spent)}</td><td>${won(r.budget-r.spent)}</td><td><b>${p.toFixed(1)}%</b></td></tr>`}).join('')+'</table>';
+}
+renderBudgets(store.get('budgets',[]));
+/* xlsx 파싱 (CDN 없이 unzip + XML) */
+async function unzip(buf){
+  const dv=new DataView(buf),files={};let eocd=-1;
+  for(let i=buf.byteLength-22;i>=0;i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
+  if(eocd<0)throw new Error('엑셀 파일이 아니에요');
+  let off=dv.getUint32(eocd+16,true);const count=dv.getUint16(eocd+10,true);
+  for(let n=0;n<count;n++){
+    const method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true);
+    const nlen=dv.getUint16(off+28,true),elen=dv.getUint16(off+30,true),clen=dv.getUint16(off+32,true);
+    const name=new TextDecoder().decode(new Uint8Array(buf,off+46,nlen));
+    const lho=dv.getUint32(off+42,true);
+    const lnlen=dv.getUint16(lho+26,true),lelen=dv.getUint16(lho+28,true);
+    const data=new Uint8Array(buf,lho+30+lnlen+lelen,csize);
+    files[name]={method,data};off+=46+nlen+elen+clen;
+  }
+  return files;
+}
+async function readEntry(e){
+  if(e.method===0)return new TextDecoder().decode(e.data);
+  const ds=new DecompressionStream('deflate-raw');
+  const stream=new Blob([e.data]).stream().pipeThrough(ds);
+  return await new Response(stream).text();
+}
+function colIdx(ref){let n=0;for(const c of ref){if(c>='A'&&c<='Z')n=n*26+(c.charCodeAt(0)-64);else break}return n-1}
+async function parseXlsx(file){
+  const buf=await file.arrayBuffer(),files=await unzip(buf);
+  let shared=[];
+  if(files['xl/sharedStrings.xml']){
+    const doc=new DOMParser().parseFromString(await readEntry(files['xl/sharedStrings.xml']),'text/xml');
+    shared=[...doc.getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
+  }
+  const sheetName=Object.keys(files).find(k=>/^xl\/worksheets\/sheet1\.xml$/.test(k))||Object.keys(files).find(k=>k.startsWith('xl/worksheets/'));
+  const doc=new DOMParser().parseFromString(await readEntry(files[sheetName]),'text/xml');
+  const rows=[];
+  for(const row of doc.getElementsByTagName('row')){
+    const cells=[];
+    for(const c of row.getElementsByTagName('c')){
+      const i=colIdx(c.getAttribute('r')||'A1'),t=c.getAttribute('t');
+      const v=c.getElementsByTagName('v')[0],is=c.getElementsByTagName('is')[0];
+      let val='';
+      if(t==='s'&&v)val=shared[+v.textContent]??'';
+      else if(is)val=[...is.getElementsByTagName('t')].map(x=>x.textContent).join('');
+      else if(v)val=v.textContent;
+      cells[i]=val;
+    }
+    rows.push(cells);
+  }
+  return rows;
+}
+function rowsToBudgets(rows){
+  let hi=-1,ci={};
+  rows.forEach((r,i)=>{
+    const j=r.map(x=>String(x??'').replace(/\s/g,''));
+    const name=j.findIndex(x=>/세부사업|사업명/.test(x));
+    const budget=j.findIndex(x=>/예산현액|예산액|배정액|현액/.test(x)&&!/집행|잔액/.test(x));
+    const spent=j.findIndex(x=>/집행액|지출액|집행/.test(x)&&!/률|잔액/.test(x));
+    if(name>=0&&budget>=0&&hi<0){hi=i;ci={name,budget,spent}}
+  });
+  if(hi<0)throw new Error('세부사업·예산 열을 찾지 못했어요. 현액일괄조회 엑셀인지 확인해주세요.');
+  const num=v=>parseFloat(String(v??'').replace(/[^0-9.\-]/g,''))||0;
+  const out=[];
+  for(const r of rows.slice(hi+1)){
+    const name=String(r[ci.name]??'').trim();
+    if(!name||/합계|총계|소계/.test(name))continue;
+    out.push({name,budget:num(r[ci.budget]),spent:ci.spent>=0?num(r[ci.spent]):0});
+  }
+  if(!out.length)throw new Error('읽을 수 있는 사업 행이 없어요.');
+  return out;
+}
+$('#xlsx').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const st=$('#xlsxStatus');st.className='status wait';st.textContent='엑셀을 읽고 있어요…';
+  try{
+    const budgets=rowsToBudgets(await parseXlsx(f));
+    store.set('budgets',budgets);renderBudgets(budgets);
+    st.className='status ok';st.textContent=`세부사업 ${budgets.length}건을 반영했어요.`;
+  }catch(err){st.className='status err';st.textContent=err.message}
+};
+/* 리모컨 중계 (ntfy.sh) */
+function newCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=new Uint8Array(16);crypto.getRandomValues(r);r.forEach(x=>s+=a[x%a.length]);return s}
+let code=store.get('code','');if(!code){code=newCode();store.set('code',code)}
+let ackSrc=null,pending={};
+function topics(){return{cmd:'board-'+code+'-cmd',ack:'board-'+code+'-ack'}}
+function listenAck(){
+  if(ackSrc)ackSrc.close();
+  ackSrc=new EventSource('https://ntfy.sh/'+topics().ack+'/sse');
+  ackSrc.onmessage=e=>{
+    try{const m=JSON.parse(e.data);if(m.event!=='message')return;
+      const p=JSON.parse(m.message);
+      if(p.type==='hello'){setStatus('ok','노트북 도우미가 연결됐어요.')}
+      if(p.type==='ack'&&pending[p.id]){clearTimeout(pending[p.id]);delete pending[p.id];
+        setStatus(p.ok?'ok':'err',p.msg||(p.ok?'실행했어요.':'실행하지 못했어요.'))}
+    }catch(err){}
+  };
+}
+function setStatus(cls,msg){const s=$('#cmdStatus');s.className='status '+cls;s.textContent=msg}
+function renderCode(){$('#code').textContent=code;listenAck()}
+renderCode();
+$('#codeCopy').onclick=async()=>{try{await navigator.clipboard.writeText(code);setStatus('ok','연결 코드를 복사했어요.')}catch(e){setStatus('err','복사가 안 돼요. 코드를 길게 눌러 복사해주세요.')}};
+$('#codeNew').onclick=()=>{if(!confirm('새 코드를 만들면 노트북 도우미에 다시 입력해야 해요. 만들까요?'))return;code=newCode();store.set('code',code);renderCode();setStatus('wait','새 코드를 만들었어요. 노트북 도우미에 입력하세요.')};
+async function sendCmd(cmd,arg){
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  setStatus('wait','명령을 보냈어요. 노트북 실행을 기다리는 중…');
+  pending[id]=setTimeout(()=>{delete pending[id];setStatus('err','노트북 도우미가 응답하지 않아요. 도우미가 켜져 있는지, 코드가 같은지 확인하세요.')},15000);
+  try{
+    const r=await fetch('https://ntfy.sh/'+topics().cmd,{method:'POST',body:JSON.stringify({id,cmd,arg:arg||'',ts:Date.now()})});
+    if(!r.ok)throw new Error();
+  }catch(e){clearTimeout(pending[id]);delete pending[id];setStatus('err','명령 전송에 실패했어요. 인터넷 연결을 확인하세요.')}
+}
+document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>{
+  if(b.dataset.cmd==='folder'){
+    let path=store.get('folderPath','');
+    if(!path||confirm('저장된 폴더를 열까요?\n'+path+'\n취소를 누르면 경로를 바꿀 수 있어요.')===false){
+      const v=prompt('노트북에서 열 폴더 경로를 입력하세요. 예: C:\\Users\\user\\Documents',path);
+      if(!v)return;path=v;store.set('folderPath',path);
+    }
+    sendCmd('folder',path);return;
+  }
+  if(b.dataset.cmd==='lock'&&!confirm('노트북 화면을 잠글까요?'))return;
+  sendCmd(b.dataset.cmd);
+});
+</script>
+</body>
+</html>
