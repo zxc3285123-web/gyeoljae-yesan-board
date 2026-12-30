@@ -21,7 +21,7 @@ button{cursor:pointer}
 header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 header h1{font-size:24px;margin:0;font-weight:800}
 header .sp{flex:1}
-.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;text-decoration:none;color:var(--ink);display:inline-block}
 .grid{display:grid;grid-template-columns:300px 1fr 380px;gap:12px;align-items:start}
 @media(max-width:1000px){.grid{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.grid{grid-template-columns:1fr}}
@@ -84,6 +84,7 @@ body.dark .warn{background:#3a2c10;color:#ffd88a}
 <header>
   <h1>결재·예산 보드</h1>
   <div class="sp"></div>
+  <a class="pill" href="connect.html">🔗 연결</a>
   <button class="pill" id="darkBtn">🌙 다크모드</button>
 </header>
 <div class="grid">
@@ -155,21 +156,6 @@ body.dark .warn{background:#3a2c10;color:#ffd88a}
         <button class="tile" data-cmd="lock"><span class="ic">🔒</span>화면 잠그기</button>
       </div>
       <div class="status wait" id="cmdStatus">노트북 도우미 연결을 기다리고 있어요.</div>
-    </section>
-    <section class="card">
-      <h2>노트북 연결하기</h2>
-      <div class="note" style="margin:0 0 10px"><b>연결 파일은 학교 노트북에서 받아야 해요.</b> 노트북 브라우저로 이 보드 주소를 열고 아래 버튼을 누르세요. 아이패드에서 보고 계시면, 노트북에서 같은 주소를 열어 진행해주세요.</div>
-      <button class="connect-btn" id="connectBtn">⬇ 노트북 연결 파일 받기</button>
-      <div class="steps">
-        <div class="step"><b>1</b>노트북에서<br>위 버튼 누르기</div>
-        <div class="step"><b>2</b>내려받은 파일<br>더블클릭</div>
-        <div class="step"><b>3</b>검은 창이 뜨면<br>연결 완료</div>
-      </div>
-      <div class="note">더블클릭하면 도우미가 자동으로 받아지고 실행돼요. 명령 입력이나 코드 입력은 없습니다. 검은 창은 닫지 말고 켜둔 채로 두세요. 닫으면 연결이 끊겨요.</div>
-      <div class="warn">⚠ Windows 보안 경고가 뜰 수 있어요. 그때는 <b>추가 정보 → 실행</b> 순서로 누르세요. 브라우저가 파일 다운로드를 막으면, 다운로드 목록에서 <b>계속</b> 또는 <b>유지</b>를 눌러주세요.</div>
-      <div class="note" style="margin-top:12px">아이패드에서도 같은 보드로 조작하려면, 아래 버튼으로 주소를 복사해 아이패드에서 여세요. 연결 코드가 주소에 함께 들어갑니다.</div>
-      <div class="code-box" style="margin-top:8px"><button class="pill" id="ipadLinkCopy">아이패드용 주소 복사</button><button class="pill" id="codeNew">새 코드</button></div>
-      <div class="note">연결 코드는 파일 안에 자동으로 들어가요. 코드를 아는 사람은 노트북을 조작할 수 있으니, 연결 파일과 아이패드용 주소는 다른 사람에게 보내지 마세요.</div>
     </section>
   </div>
 </div>
@@ -317,32 +303,6 @@ function listenAck(){
 function setStatus(cls,msg){const s=$('#cmdStatus');s.className='status '+cls;s.textContent=msg}
 function renderCode(){listenAck()}
 renderCode();
-$('#connectBtn').onclick=()=>{
-  const bat=[
-    '@echo off',
-    'title Board Helper',
-    'echo Connecting to the board. Please wait...',
-    'set "DL=%USERPROFILE%\\Downloads"',
-    'echo '+code+'> "%DL%\\board-helper-code.txt"',
-    'powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest \'https://raw.githubusercontent.com/zxc3285123-web/gyeoljae-yesan-board/main/board-helper.ps1\' -OutFile \\"%USERPROFILE%\\Downloads\\board-helper.ps1\\""',
-    'if not exist "%DL%\\board-helper.ps1" (echo Download failed. Check the internet connection and try again. & pause & exit /b)',
-    'echo Connected. Keep this window open. Close it to disconnect.',
-    'powershell -NoProfile -ExecutionPolicy Bypass -File "%DL%\\board-helper.ps1"',
-    'pause'
-  ].join('\r\n')+'\r\n';
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([bat],{type:'application/octet-stream'}));
-  a.download='노트북-연결하기.bat';
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-  setStatus('wait','연결 파일을 내려받았어요. 다운로드 폴더에서 파일을 더블클릭하세요.');
-};
-$('#ipadLinkCopy').onclick=async()=>{
-  const url=location.origin+location.pathname+'#code='+code;
-  try{await navigator.clipboard.writeText(url);setStatus('ok','아이패드용 주소를 복사했어요. 아이패드에서 이 주소를 여세요.')}
-  catch(e){prompt('아래 주소를 복사해 아이패드에서 여세요.',url)}
-};
-$('#codeNew').onclick=()=>{if(!confirm('새 코드를 만들면 연결 파일을 다시 받아 노트북에서 실행해야 해요. 만들까요?'))return;code=newCode();store.set('code',code);renderCode();setStatus('wait','새 코드를 만들었어요. 연결 파일을 다시 받아 노트북에서 더블클릭하세요.')};
 async function sendCmd(cmd,arg){
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   setStatus('wait','명령을 보냈어요. 노트북 실행을 기다리는 중…');

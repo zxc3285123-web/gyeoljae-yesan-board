@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>노트북 연결하기 · 결재·예산 보드</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--blue:#3182f6;--blue-dark:#1b64da;--ink:#191f28;--gray:#6b7684;--line:#e5e8eb;--bg:#f2f4f6;--card:#fff;--green:#03c75a;--red:#f04452}
+body.dark{--ink:#f2f4f6;--gray:#9aa4b2;--line:#2c3542;--bg:#10151d;--card:#1a212d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:720px;margin:0 auto;padding:14px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+header h1{font-size:24px;margin:0;font-weight:800}
+header .sp{flex:1}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;text-decoration:none;color:var(--ink);display:inline-block}
+.card{background:var(--card);border-radius:20px;padding:20px;margin-bottom:12px}
+.note{color:var(--gray);font-size:14px;line-height:1.6}
+.connect-btn{width:100%;border:0;background:var(--blue);color:#fff;border-radius:16px;padding:18px;font-size:19px;font-weight:800;margin-top:12px}
+.connect-btn:active{background:var(--blue-dark);transform:scale(.98)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.step{background:var(--bg);border-radius:14px;padding:14px 8px;text-align:center;font-weight:700;font-size:14px;line-height:1.45}
+.step b{display:flex;align-items:center;justify-content:center;width:30px;height:30px;margin:0 auto 7px;border-radius:50%;background:var(--blue);color:#fff;font-size:16px}
+.warn{background:#fff4e5;color:#8a5a00;border-radius:12px;padding:12px;font-size:13px;font-weight:600;line-height:1.6;margin-top:12px}
+body.dark .warn{background:#3a2c10;color:#ffd88a}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.status{font-weight:700;font-size:14px;margin-top:12px;min-height:20px}
+.status.ok{color:var(--green)} .status.wait{color:var(--gray)} .status.err{color:var(--red)}
+h2{font-size:16px;margin:0 0 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>노트북 연결하기</h1>
+  <div class="sp"></div>
+  <a class="pill" href="index.html">← 보드로 돌아가기</a>
+</header>
+<section class="card">
+  <div class="note"><b>연결 파일은 학교 노트북에서 받아야 해요.</b> 노트북 브라우저로 이 페이지를 열고 아래 버튼을 누르세요. 아이패드에서 보고 계시면, 노트북에서 같은 주소를 열어 진행해주세요.</div>
+  <button class="connect-btn" id="connectBtn">⬇ 노트북 연결 파일 받기</button>
+  <div class="steps">
+    <div class="step"><b>1</b>노트북에서<br>위 버튼 누르기</div>
+    <div class="step"><b>2</b>내려받은 파일<br>더블클릭</div>
+    <div class="step"><b>3</b>검은 창이 뜨면<br>연결 완료</div>
+  </div>
+  <div class="note">더블클릭하면 도우미가 자동으로 받아지고 실행돼요. 명령 입력이나 코드 입력은 없습니다. 검은 창은 닫지 말고 켜둔 채로 두세요. 닫으면 연결이 끊겨요.</div>
+  <div class="warn">⚠ Windows 보안 경고가 뜰 수 있어요. 그때는 <b>추가 정보 → 실행</b> 순서로 누르세요. 브라우저가 파일 다운로드를 막으면, 다운로드 목록에서 <b>계속</b> 또는 <b>유지</b>를 눌러주세요.</div>
+  <div class="status wait" id="status"></div>
+</section>
+<section class="card">
+  <h2>아이패드에서 같은 보드 쓰기</h2>
+  <div class="note">아이패드에서도 같은 보드로 조작하려면, 아래 버튼으로 주소를 복사해 아이패드에서 여세요. 연결 코드가 주소에 함께 들어갑니다.</div>
+  <div class="row"><button class="pill" id="ipadLinkCopy">아이패드용 주소 복사</button><button class="pill" id="codeNew">새 코드</button></div>
+  <div class="note" style="margin-top:10px">연결 코드는 파일 안에 자동으로 들어가요. 코드를 아는 사람은 노트북을 조작할 수 있으니, 연결 파일과 아이패드용 주소는 다른 사람에게 보내지 마세요.</div>
+</section>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
+if(store.get('dark',false))document.body.classList.add('dark');
+function newCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=new Uint8Array(16);crypto.getRandomValues(r);r.forEach(x=>s+=a[x%a.length]);return s}
+let code=store.get('code','');
+const hashCode=(location.hash.match(/code=([a-z0-9]{16})/)||[])[1];
+if(hashCode){code=hashCode;store.set('code',code);history.replaceState(null,'',location.pathname+location.search)}
+if(!code){code=newCode();store.set('code',code)}
+function setStatus(cls,msg){const s=$('#status');s.className='status '+cls;s.textContent=msg}
+/* 도우미 연결 상태 표시 */
+let ackSrc=null;
+function listenAck(){
+  if(ackSrc)ackSrc.close();
+  ackSrc=new EventSource('https://ntfy.sh/board-'+code+'-ack/sse');
+  ackSrc.onmessage=e=>{
+    try{const m=JSON.parse(e.data);if(m.event!=='message')return;
+      const p=JSON.parse(m.message);
+      if(p.type==='hello')setStatus('ok','노트북 도우미가 연결됐어요. 보드로 돌아가 사용하세요.');
+    }catch(err){}
+  };
+}
+listenAck();
+$('#connectBtn').onclick=()=>{
+  const bat=[
+    '@echo off',
+    'title Board Helper',
+    'echo Connecting to the board. Please wait...',
+    'set "DL=%USERPROFILE%\\Downloads"',
+    'echo '+code+'> "%DL%\\board-helper-code.txt"',
+    'powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest \'https://raw.githubusercontent.com/zxc3285123-web/gyeoljae-yesan-board/main/board-helper.ps1\' -OutFile \\"%USERPROFILE%\\Downloads\\board-helper.ps1\\""',
+    'if not exist "%DL%\\board-helper.ps1" (echo Download failed. Check the internet connection and try again. & pause & exit /b)',
+    'echo Connected. Keep this window open. Close it to disconnect.',
+    'powershell -NoProfile -ExecutionPolicy Bypass -File "%DL%\\board-helper.ps1"',
+    'pause'
+  ].join('\r\n')+'\r\n';
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([bat],{type:'application/octet-stream'}));
+  a.download='노트북-연결하기.bat';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  setStatus('wait','연결 파일을 내려받았어요. 다운로드 폴더에서 파일을 더블클릭하세요.');
+};
+$('#ipadLinkCopy').onclick=async()=>{
+  const url=location.origin+location.pathname.replace(/connect\.html$/,'index.html')+'#code='+code;
+  try{await navigator.clipboard.writeText(url);setStatus('ok','아이패드용 주소를 복사했어요. 아이패드에서 이 주소를 여세요.')}
+  catch(e){prompt('아래 주소를 복사해 아이패드에서 여세요.',url)}
+};
+$('#codeNew').onclick=()=>{if(!confirm('새 코드를 만들면 연결 파일을 다시 받아 노트북에서 실행해야 해요. 만들까요?'))return;code=newCode();store.set('code',code);listenAck();setStatus('wait','새 코드를 만들었어요. 연결 파일을 다시 받아 노트북에서 더블클릭하세요.')};
+</script>
+</body>
+</html>
